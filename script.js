@@ -275,12 +275,15 @@ function update(dt) {
 }
 
 function drawPlayer() {
+  const embedded = clearing && clearElapsed >= CLEAR_ANIMATION_DURATION;
   ctx.save();
   ctx.translate(player.x, player.y);
   ctx.rotate(player.angle);
 
-  ctx.shadowColor = "rgba(255, 223, 100, 0.32)";
-  ctx.shadowBlur = 18;
+  ctx.shadowColor = embedded ? "rgba(9, 11, 22, 0.8)" : "rgba(255, 223, 100, 0.32)";
+  ctx.shadowBlur = embedded ? 4 : 18;
+  ctx.shadowOffsetX = embedded ? 3 : 0;
+  ctx.shadowOffsetY = embedded ? 4 : 0;
   ctx.fillStyle = "#ffdf64";
   ctx.beginPath();
   ctx.moveTo(0, -18);
@@ -295,6 +298,8 @@ function drawPlayer() {
   ctx.fill();
 
   ctx.shadowBlur = 0;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 0;
   ctx.fillStyle = "#090b16";
   ctx.beginPath();
   ctx.arc(0, 0, 3, 0, Math.PI * 2);
@@ -323,9 +328,9 @@ function drawTarget(x, y) {
   ctx.beginPath();
   ctx.arc(0, 0, 10, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = "#f4f2ea";
+  ctx.fillStyle = "#090b16";
   ctx.beginPath();
-  ctx.arc(0, 0, 3, 0, Math.PI * 2);
+  ctx.arc(0, 0, 5, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
