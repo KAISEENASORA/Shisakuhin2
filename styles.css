@@ -192,9 +192,14 @@ h1 {
   transition: 150ms ease;
 }
 
-.primary-button:hover {
+.primary-button:not(:disabled):hover {
   transform: translateY(-2px);
   box-shadow: 0 14px 34px rgba(255, 223, 100, 0.2);
+}
+
+.primary-button:disabled {
+  cursor: wait;
+  opacity: 0.72;
 }
 
 .controls {

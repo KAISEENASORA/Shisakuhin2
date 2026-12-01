@@ -16,6 +16,7 @@ const upButton = document.getElementById("upButton");
 const downButton = document.getElementById("downButton");
 
 const GOAL_TIME = 60;
+const START_DELAY_SECONDS = 5;
 const keys = { left: false, right: false, up: false, down: false };
 let width = 0;
 let height = 0;
@@ -30,6 +31,7 @@ let elapsed = 0;
 let spawnTimer = 0;
 let lastTime = 0;
 let animationId;
+let countdownTimer = null;
 
 bestElement.textContent = formatScore(best);
 
@@ -74,7 +76,34 @@ function resetGame() {
 }
 
 function startGame() {
+  if (countdownTimer !== null) return;
+
   resetGame();
+  overlayEyebrow.textContent = "GET READY";
+  overlayTitle.textContent = String(START_DELAY_SECONDS);
+  overlayText.textContent = `Starting in ${START_DELAY_SECONDS} seconds.`;
+  startButton.disabled = true;
+  startButton.innerHTML = "GET READY <span>→</span>";
+  overlay.classList.remove("hidden");
+
+  let secondsRemaining = START_DELAY_SECONDS;
+  countdownTimer = window.setInterval(() => {
+    secondsRemaining -= 1;
+
+    if (secondsRemaining > 0) {
+      overlayTitle.textContent = String(secondsRemaining);
+      overlayText.textContent = `Starting in ${secondsRemaining} seconds.`;
+      return;
+    }
+
+    window.clearInterval(countdownTimer);
+    countdownTimer = null;
+    startButton.disabled = false;
+    beginGame();
+  }, 1000);
+}
+
+function beginGame() {
   running = true;
   paused = false;
   overlay.classList.add("hidden");
