@@ -188,12 +188,13 @@ function spawnObstacle() {
 
 function update(dt) {
   if (clearing) {
+    const rotationDt = Math.min(dt, Math.max(0, CLEAR_ANIMATION_DURATION - clearElapsed));
     clearElapsed += dt;
     const progress = Math.min(clearElapsed / CLEAR_ANIMATION_DURATION, 1);
     const easedProgress = 1 - (1 - progress) ** 3;
     player.x = clearStartX + (width / 2 - clearStartX) * easedProgress;
     player.y = clearStartY + (height / 2 - clearStartY) * easedProgress;
-    player.angle += dt * 4;
+    player.angle += rotationDt * 4;
 
     if (clearElapsed >= CLEAR_ANIMATION_DURATION + CLEAR_TARGET_DURATION) {
       endGame(true);
