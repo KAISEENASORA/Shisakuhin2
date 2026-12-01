@@ -305,6 +305,7 @@ function drawPlayer() {
 function drawTarget(x, y) {
   ctx.save();
   ctx.translate(x, y);
+  ctx.scale(1.5, 1.5);
   ctx.strokeStyle = "#f4f2ea";
   ctx.lineWidth = 2;
   ctx.beginPath();
