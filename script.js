@@ -19,6 +19,7 @@ const GOAL_TIME = 60;
 const START_DELAY_SECONDS = 5;
 const OBSTACLE_SPEED = 205;
 const CLEAR_ANIMATION_DURATION = 0.8;
+const CLEAR_TARGET_DURATION = 0.65;
 const keys = { left: false, right: false, up: false, down: false };
 let width = 0;
 let height = 0;
@@ -187,14 +188,14 @@ function spawnObstacle() {
 
 function update(dt) {
   if (clearing) {
-    clearElapsed = Math.min(clearElapsed + dt, CLEAR_ANIMATION_DURATION);
-    const progress = clearElapsed / CLEAR_ANIMATION_DURATION;
+    clearElapsed += dt;
+    const progress = Math.min(clearElapsed / CLEAR_ANIMATION_DURATION, 1);
     const easedProgress = 1 - (1 - progress) ** 3;
     player.x = clearStartX + (width / 2 - clearStartX) * easedProgress;
     player.y = clearStartY + (height / 2 - clearStartY) * easedProgress;
     player.angle += dt * 4;
 
-    if (progress >= 1) {
+    if (clearElapsed >= CLEAR_ANIMATION_DURATION + CLEAR_TARGET_DURATION) {
       endGame(true);
     }
     return;
@@ -300,6 +301,33 @@ function drawPlayer() {
   ctx.restore();
 }
 
+function drawTarget(x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = "#f4f2ea";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, 0, 34, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = "#ff5b73";
+  ctx.beginPath();
+  ctx.arc(0, 0, 28, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#f4f2ea";
+  ctx.beginPath();
+  ctx.arc(0, 0, 19, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#ff5b73";
+  ctx.beginPath();
+  ctx.arc(0, 0, 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#f4f2ea";
+  ctx.beginPath();
+  ctx.arc(0, 0, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawObstacle(obstacle) {
   ctx.save();
   ctx.translate(obstacle.x, obstacle.y);
@@ -337,6 +365,9 @@ function draw() {
   ctx.restore();
 
   obstacles.forEach(drawObstacle);
+  if (clearing && clearElapsed >= CLEAR_ANIMATION_DURATION) {
+    drawTarget(player.x, player.y);
+  }
   if (player) drawPlayer();
 
   particles.forEach((particle) => {
