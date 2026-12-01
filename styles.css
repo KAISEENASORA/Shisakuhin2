@@ -155,16 +155,49 @@ h1 {
   text-align: center;
 }
 
-.ninja-illustration {
+.ninja-countdown-scene {
   display: none;
-  width: 140px;
-  height: 132px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   margin: 0 auto 12px;
+}
+
+.ninja-illustration {
+  display: block;
+  flex: 0 1 140px;
+  width: 42%;
+  max-height: 132px;
   overflow: visible;
 }
 
-.countdown-active .ninja-illustration {
-  display: block;
+.ninja-speech-bubble {
+  position: relative;
+  flex: 0 1 130px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--ink);
+  font-family: "DM Mono", monospace;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ninja-speech-bubble::before {
+  position: absolute;
+  top: 50%;
+  left: -9px;
+  border-top: 7px solid transparent;
+  border-right: 10px solid var(--accent);
+  border-bottom: 7px solid transparent;
+  content: "";
+  transform: translateY(-50%);
+}
+
+.countdown-active .ninja-countdown-scene {
+  display: flex;
 }
 
 .countdown-active .ninja-figure {
