@@ -18,6 +18,7 @@ const downButton = document.getElementById("downButton");
 const GOAL_TIME = 60;
 const START_DELAY_SECONDS = 5;
 const OBSTACLE_SPEED = 205;
+const CLEAR_ANIMATION_DURATION = 0.8;
 const keys = { left: false, right: false, up: false, down: false };
 let width = 0;
 let height = 0;
@@ -33,6 +34,10 @@ let spawnTimer = 0;
 let lastTime = 0;
 let animationId;
 let countdownTimer = null;
+let clearing = false;
+let clearElapsed = 0;
+let clearStartX = 0;
+let clearStartY = 0;
 
 bestElement.textContent = formatScore(best);
 
@@ -68,6 +73,7 @@ function resize() {
 function resetGame() {
   obstacles = [];
   particles = [];
+  clearing = false;
   elapsed = 0;
   spawnTimer = 0;
   score = 0;
@@ -117,7 +123,7 @@ function beginGame() {
 }
 
 function togglePause() {
-  if (!running) return;
+  if (!running || clearing) return;
 
   paused = !paused;
   pauseIcon.textContent = paused ? "▶" : "Ⅱ";
@@ -137,6 +143,7 @@ function togglePause() {
 function endGame(won = false) {
   running = false;
   paused = false;
+  clearing = false;
   cancelAnimationFrame(animationId);
 
   best = Math.max(best, Math.floor(score));
@@ -179,6 +186,20 @@ function spawnObstacle() {
 }
 
 function update(dt) {
+  if (clearing) {
+    clearElapsed = Math.min(clearElapsed + dt, CLEAR_ANIMATION_DURATION);
+    const progress = clearElapsed / CLEAR_ANIMATION_DURATION;
+    const easedProgress = 1 - (1 - progress) ** 3;
+    player.x = clearStartX + (width / 2 - clearStartX) * easedProgress;
+    player.y = clearStartY + (height / 2 - clearStartY) * easedProgress;
+    player.angle += dt * 4;
+
+    if (progress >= 1) {
+      endGame(true);
+    }
+    return;
+  }
+
   elapsed += dt;
   const timeLeft = formatTime(Math.max(0, GOAL_TIME - elapsed));
   if (timeLeftElement.textContent !== timeLeft) {
@@ -236,7 +257,10 @@ function update(dt) {
   }
 
   if (elapsed >= GOAL_TIME) {
-    endGame(true);
+    clearing = true;
+    clearElapsed = 0;
+    clearStartX = player.x;
+    clearStartY = player.y;
     return;
   }
 
