@@ -17,6 +17,7 @@ const downButton = document.getElementById("downButton");
 
 const GOAL_TIME = 60;
 const START_DELAY_SECONDS = 5;
+const OBSTACLE_SPEED = 205;
 const keys = { left: false, right: false, up: false, down: false };
 let width = 0;
 let height = 0;
@@ -154,7 +155,7 @@ function endGame(won = false) {
 function spawnObstacle() {
   const size = 18 + Math.random() * 24;
   const horizontal = Math.random() < 0.4;
-  const speed = 150 + Math.random() * 110 + elapsed * 2.2;
+  const speed = OBSTACLE_SPEED;
   const obstacle = {
     x: horizontal
       ? (Math.random() < 0.5 ? -size / 2 : width + size / 2)
@@ -165,7 +166,7 @@ function spawnObstacle() {
     w: size,
     h: size,
     vx: 0,
-    vy: horizontal ? (Math.random() - 0.5) * 36 : speed,
+    vy: horizontal ? 0 : speed,
     spin: (Math.random() - 0.5) * 2,
     angle: Math.random() * Math.PI,
     type: Math.random() > 0.72 ? "spike" : "block"
