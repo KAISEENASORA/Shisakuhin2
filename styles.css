@@ -155,6 +155,30 @@ h1 {
   text-align: center;
 }
 
+.ninja-illustration {
+  display: none;
+  width: 140px;
+  height: 132px;
+  margin: 0 auto 12px;
+  overflow: visible;
+}
+
+.countdown-active .ninja-illustration {
+  display: block;
+}
+
+.countdown-active .ninja-figure {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: ninja-ready 900ms ease-in-out infinite alternate;
+}
+
+@keyframes ninja-ready {
+  to {
+    transform: translateY(-5px) rotate(-2deg);
+  }
+}
+
 .overlay-panel .eyebrow {
   margin-bottom: 10px;
 }

@@ -84,6 +84,7 @@ function startGame() {
   overlayText.textContent = `Starting in ${START_DELAY_SECONDS} seconds.`;
   startButton.disabled = true;
   startButton.innerHTML = "GET READY <span>→</span>";
+  overlay.classList.add("countdown-active");
   overlay.classList.remove("hidden");
 
   let secondsRemaining = START_DELAY_SECONDS;
@@ -99,6 +100,7 @@ function startGame() {
     window.clearInterval(countdownTimer);
     countdownTimer = null;
     startButton.disabled = false;
+    overlay.classList.remove("countdown-active");
     beginGame();
   }, 1000);
 }
