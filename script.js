@@ -47,6 +47,7 @@ let musicTimer = null;
 let musicStep = 0;
 let nextNoteTime = 0;
 let musicMuted = localStorage.getItem("skyfall-bgm-muted") === "true";
+let wonState = false;
 
 const BGM_NOTES = [261.63, 329.63, 392.0, 493.88, 392.0, 329.63, 293.66, 329.63];
 const BGM_BASS = [130.81, 174.61, 196.0, 220.0];
@@ -73,7 +74,7 @@ function initMusic() {
     if (!AudioContextClass) return;
     audioContext = new AudioContextClass();
     musicGain = audioContext.createGain();
-    musicGain.gain.value = musicMuted ? 0 : 0.055;
+    musicGain.gain.value = musicMuted ? 0 : 0.165;
     musicGain.connect(audioContext.destination);
   }
   if (audioContext.state === "suspended") {
@@ -128,7 +129,7 @@ function startMusic() {
   if (!audioContext || musicMuted || musicTimer !== null) return;
 
   musicGain.gain.cancelScheduledValues(audioContext.currentTime);
-  musicGain.gain.setTargetAtTime(0.055, audioContext.currentTime, 0.04);
+  musicGain.gain.setTargetAtTime(0.165, audioContext.currentTime, 0.04);
   musicStep = 0;
   nextNoteTime = audioContext.currentTime + 0.06;
   musicTick();
@@ -150,7 +151,7 @@ function setMusicPaused(paused) {
   if (!audioContext || !musicGain || musicMuted) return;
   musicGain.gain.cancelScheduledValues(audioContext.currentTime);
   musicGain.gain.setTargetAtTime(
-    paused ? 0.0001 : 0.055,
+    paused ? 0.0001 : 0.165,
     audioContext.currentTime,
     paused ? 0.025 : 0.04
   );
@@ -165,11 +166,11 @@ function toggleMusic() {
 
   if (musicMuted) {
     stopMusic();
-  } else if (running) {
+  } else if (running || countdownTimer !== null || wonState) {
     initMusic();
     if (musicGain && audioContext) {
       musicGain.gain.cancelScheduledValues(audioContext.currentTime);
-      musicGain.gain.setTargetAtTime(paused ? 0.0001 : 0.055, audioContext.currentTime, 0.04);
+      musicGain.gain.setTargetAtTime(paused ? 0.0001 : 0.165, audioContext.currentTime, 0.04);
     }
     startMusic();
   }
@@ -209,6 +210,8 @@ function startGame() {
   if (countdownTimer !== null) return;
 
   initMusic();
+  wonState = false;
+  startMusic();
   resetGame();
   overlayEyebrow.textContent = "GET READY";
   overlayTitle.textContent = String(START_DELAY_SECONDS);
@@ -270,8 +273,11 @@ function endGame(won = false) {
   running = false;
   paused = false;
   clearing = false;
+  wonState = won;
   cancelAnimationFrame(animationId);
-  stopMusic();
+  if (!won) {
+    stopMusic();
+  }
 
   best = Math.max(best, Math.floor(score));
   localStorage.setItem("skyfall-best", String(best));
