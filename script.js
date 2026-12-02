@@ -7,6 +7,8 @@ const overlayText = document.getElementById("overlayText");
 const startButton = document.getElementById("startButton");
 const pauseButton = document.getElementById("pauseButton");
 const pauseIcon = document.getElementById("pauseIcon");
+const musicButton = document.getElementById("musicButton");
+const musicIcon = document.getElementById("musicIcon");
 const scoreElement = document.getElementById("score");
 const bestElement = document.getElementById("best");
 const timeLeftElement = document.getElementById("timeLeft");
@@ -39,8 +41,20 @@ let clearing = false;
 let clearElapsed = 0;
 let clearStartX = 0;
 let clearStartY = 0;
+let audioContext = null;
+let musicGain = null;
+let musicTimer = null;
+let musicStep = 0;
+let nextNoteTime = 0;
+let musicMuted = localStorage.getItem("skyfall-bgm-muted") === "true";
+
+const BGM_NOTES = [261.63, 329.63, 392.0, 493.88, 392.0, 329.63, 293.66, 329.63];
+const BGM_BASS = [130.81, 174.61, 196.0, 220.0];
 
 bestElement.textContent = formatScore(best);
+musicButton.setAttribute("aria-pressed", String(musicMuted));
+musicButton.setAttribute("aria-label", musicMuted ? "Unmute music" : "Mute music");
+musicIcon.textContent = musicMuted ? "×" : "♪";
 
 function formatScore(value) {
   return Math.floor(value).toString().padStart(5, "0");
@@ -51,6 +65,114 @@ function formatTime(seconds) {
   const minutes = Math.floor(totalSeconds / 60);
   const remainingSeconds = String(totalSeconds % 60).padStart(2, "0");
   return `${minutes}:${remainingSeconds}`;
+}
+
+function initMusic() {
+  if (!audioContext) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    audioContext = new AudioContextClass();
+    musicGain = audioContext.createGain();
+    musicGain.gain.value = musicMuted ? 0 : 0.055;
+    musicGain.connect(audioContext.destination);
+  }
+  if (audioContext.state === "suspended") {
+    audioContext.resume();
+  }
+}
+
+function scheduleTone(frequency, start, duration, volume, type = "triangle") {
+  if (!audioContext || !musicGain) return;
+
+  const oscillator = audioContext.createOscillator();
+  const envelope = audioContext.createGain();
+  oscillator.type = type;
+  oscillator.frequency.setValueAtTime(frequency, start);
+  envelope.gain.setValueAtTime(0.0001, start);
+  envelope.gain.exponentialRampToValueAtTime(volume, start + 0.015);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+  oscillator.connect(envelope);
+  envelope.connect(musicGain);
+  oscillator.start(start);
+  oscillator.stop(start + duration + 0.02);
+}
+
+function scheduleMusicStep(step, time) {
+  if (step % 2 === 0) {
+    const melodyIndex = (step / 2) % BGM_NOTES.length;
+    scheduleTone(BGM_NOTES[melodyIndex] * 2, time, 0.19, 0.15, "triangle");
+  }
+
+  if (step % 4 === 0) {
+    const bassIndex = Math.floor(step / 4) % BGM_BASS.length;
+    scheduleTone(BGM_BASS[bassIndex], time, 0.38, 0.22, "sine");
+  }
+
+  if (step % 8 === 6) {
+    scheduleTone(523.25, time, 0.12, 0.08, "sine");
+  }
+}
+
+function musicTick() {
+  if (!audioContext || musicMuted) return;
+
+  while (nextNoteTime < audioContext.currentTime + 0.18) {
+    scheduleMusicStep(musicStep, nextNoteTime);
+    nextNoteTime += 0.25;
+    musicStep = (musicStep + 1) % 16;
+  }
+}
+
+function startMusic() {
+  initMusic();
+  if (!audioContext || musicMuted || musicTimer !== null) return;
+
+  musicGain.gain.cancelScheduledValues(audioContext.currentTime);
+  musicGain.gain.setTargetAtTime(0.055, audioContext.currentTime, 0.04);
+  musicStep = 0;
+  nextNoteTime = audioContext.currentTime + 0.06;
+  musicTick();
+  musicTimer = window.setInterval(musicTick, 25);
+}
+
+function stopMusic() {
+  if (musicTimer !== null) {
+    window.clearInterval(musicTimer);
+    musicTimer = null;
+  }
+  if (musicGain && audioContext) {
+    musicGain.gain.cancelScheduledValues(audioContext.currentTime);
+    musicGain.gain.setTargetAtTime(0.0001, audioContext.currentTime, 0.025);
+  }
+}
+
+function setMusicPaused(paused) {
+  if (!audioContext || !musicGain || musicMuted) return;
+  musicGain.gain.cancelScheduledValues(audioContext.currentTime);
+  musicGain.gain.setTargetAtTime(
+    paused ? 0.0001 : 0.055,
+    audioContext.currentTime,
+    paused ? 0.025 : 0.04
+  );
+}
+
+function toggleMusic() {
+  musicMuted = !musicMuted;
+  localStorage.setItem("skyfall-bgm-muted", String(musicMuted));
+  musicButton.setAttribute("aria-pressed", String(musicMuted));
+  musicButton.setAttribute("aria-label", musicMuted ? "Unmute music" : "Mute music");
+  musicIcon.textContent = musicMuted ? "×" : "♪";
+
+  if (musicMuted) {
+    stopMusic();
+  } else if (running) {
+    initMusic();
+    if (musicGain && audioContext) {
+      musicGain.gain.cancelScheduledValues(audioContext.currentTime);
+      musicGain.gain.setTargetAtTime(paused ? 0.0001 : 0.055, audioContext.currentTime, 0.04);
+    }
+    startMusic();
+  }
 }
 
 function resize() {
@@ -86,6 +208,7 @@ function resetGame() {
 function startGame() {
   if (countdownTimer !== null) return;
 
+  initMusic();
   resetGame();
   overlayEyebrow.textContent = "GET READY";
   overlayTitle.textContent = String(START_DELAY_SECONDS);
@@ -116,6 +239,7 @@ function startGame() {
 function beginGame() {
   running = true;
   paused = false;
+  startMusic();
   overlay.classList.add("hidden");
   pauseIcon.textContent = "Ⅱ";
   lastTime = performance.now();
@@ -128,6 +252,7 @@ function togglePause() {
 
   paused = !paused;
   pauseIcon.textContent = paused ? "▶" : "Ⅱ";
+  setMusicPaused(paused);
 
   if (paused) {
     overlayEyebrow.textContent = "GAME PAUSED";
@@ -146,6 +271,7 @@ function endGame(won = false) {
   paused = false;
   clearing = false;
   cancelAnimationFrame(animationId);
+  stopMusic();
 
   best = Math.max(best, Math.floor(score));
   localStorage.setItem("skyfall-best", String(best));
@@ -450,6 +576,7 @@ startButton.addEventListener("click", () => {
 });
 
 pauseButton.addEventListener("click", togglePause);
+musicButton.addEventListener("click", toggleMusic);
 window.addEventListener("resize", resize);
 
 resize();

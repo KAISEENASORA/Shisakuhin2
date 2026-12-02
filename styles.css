@@ -48,6 +48,11 @@ button {
   margin-bottom: 14px;
 }
 
+.topbar-actions {
+  display: flex;
+  gap: 8px;
+}
+
 .eyebrow {
   margin: 0 0 4px;
   color: var(--accent);
